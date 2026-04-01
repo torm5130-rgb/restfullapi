@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Удаление поста</title>
+
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <h1>🗑 Удаление поста</h1>
+        <p class="subtitle">Введите ID поста для удаления или выберите из списка ниже</p>
+
+        <div id="message" class="message"></div>
+
+        <div class="form-group">
+            <label for="postId">ID поста для удаления:</label>
+            <input type="number" id="postId" placeholder="Введите ID поста">
+        </div>
+
+        <div class="btn-group">
+            <button onclick="deletePostById()" class="delete-btn"> Удалить пост</button>
+            <button onclick="loadPosts()" class="btn-secondary"> Загрузить все посты</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2> Список постов</h2>
+        <div id="postsList" class="posts-list">
+            <div class="loading">Нажмите "Загрузить все посты" для просмотра</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function loadPosts() {
+        const postsDiv = document.getElementById('postsList');
+        postsDiv.innerHTML = '<div class="loading">Загрузка...</div>';
+
+        try {
+            const response = await fetch('index.php?q=posts');
+            const data = await response.json();
+
+            if (data.status && data.data.length > 0) {
+                displayPosts(data.data);
+            } else {
+                postsDiv.innerHTML = '<div class="loading"> Нет постов для отображения</div>';
+            }
+        } catch (error) {
+            postsDiv.innerHTML = `<div class="loading error"> Ошибка загрузки: ${error.message}</div>`;
+        }
+    }
+
+    function displayPosts(posts) {
+        const postsDiv = document.getElementById('postsList');
+        postsDiv.innerHTML = '';
+
+        posts.forEach(post => {
+            const postElement = document.createElement('div');
+            postElement.className = 'post-item';
+            postElement.innerHTML = `
+                    <div class="post-info">
+                        <div class="post-title">${escapeHtml(post.title)}</div>
+                        <div class="post-id">ID: ${post.id}</div>
+                        <div class="post-body">${escapeHtml(post.body.substring(0, 100))}${post.body.length > 100 ? '...' : ''}</div>
+                    </div>
+                    <button onclick="deletePost(${post.id})" class="delete-item-btn">🗑️ Удалить</button>
+                `;
+            postsDiv.appendChild(postElement);
+        });
+    }
+
+    async function deletePostById() {
+        const id = document.getElementById('postId').value;
+
+        if (!id) {
+            showMessage('Введите ID поста', 'error');
+            return;
+        }
+
+        if (confirm(`Вы уверены, что хотите удалить пост #${id}?`)) {
+            await deletePost(id);
+            document.getElementById('postId').value = '';
+        }
+    }
+
+    async function deletePost(id) {
+        try {
+            const response = await fetch(`index.php?q=posts/${id}`, {
+                method: 'DELETE'
+            });
+
+            const data = await response.json();
+
+            if (data.status) {
+                showMessage(` Пост #${id} успешно удален!`, 'success');
+                // Обновляем список постов
+                await loadPosts();
+            } else {
+                showMessage(` ${data.message}`, 'error');
+            }
+        } catch (error) {
+            showMessage(` Ошибка: ${error.message}`, 'error');
+        }
+    }
+
+    function showMessage(text, type) {
+        const messageDiv = document.getElementById('message');
+        messageDiv.textContent = text;
+        messageDiv.className = `message ${type} show`;
+
+        setTimeout(() => {
+            messageDiv.classList.remove('show');
+        }, 5000);
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // Загружаем посты при загрузке страницы
+    loadPosts();
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Добавить пост</title>
+
+</head>
+<body>
+<div class="container">
+    <h1>Добавить новый пост</h1>
+
+    <form id="postForm" method="POST" action="index.php?q=posts">
+        <div class="form-group">
+            <label for="title">Заголовок</label>
+            <input type="text" id="title" name="title" required placeholder="Введите заголовок поста">
+        </div>
+
+        <div class="form-group">
+            <label for="body">Содержимое</label>
+            <textarea id="body" name="body" placeholder="Введите содержимое поста"></textarea>
+        </div>
+
+        <button type="submit"> Создать пост</button>
+    </form>
+
+    <div id="result" class="result"></div>
+</div>
+
+<script>
+
+    document.getElementById('postForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const formData = new FormData(this);
+        const resultDiv = document.getElementById('result');
+
+        try {
+            const response = await fetch('index.php?q=posts', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (data.status) {
+                resultDiv.className = 'result success';
+                resultDiv.innerHTML = `
+                        <strong>Пост успешно создан!</strong><br>
+                        ID: ${data.post_id}<br>
+                        Заголовок: ${data.data.title}<br>
+                        Содержимое: ${data.data.body}
+                    `;
+                document.getElementById('postForm').reset();
+            } else {
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `<strong> Ошибка!</strong><br>${data.message}`;
+            }
+        } catch (error) {
+            resultDiv.className = 'result error';
+            resultDiv.innerHTML = `<strong> Ошибка!</strong><br>${error.message}`;
+        }
+
+
+        resultDiv.scrollIntoView({ behavior: 'smooth' });
+    });
+</script>
+</body>
+</html>

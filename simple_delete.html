@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Удаление поста - простая версия</title>
+
+</head>
+<body>
+<h1>🗑 Удаление поста</h1>
+
+<div class="form-group">
+    <label>ID поста для удаления:</label>
+    <input type="number" id="postId" placeholder="Введите ID поста">
+</div>
+
+<button onclick="deletePost()">Удалить пост</button>
+<button onclick="loadPosts()" class="btn-secondary">Показать все посты</button>
+
+<div id="result" class="result"></div>
+<div id="posts"></div>
+
+<script>
+    async function deletePost() {
+        const id = document.getElementById('postId').value;
+
+        if (!id) {
+            showResult('Введите ID поста', 'error');
+            return;
+        }
+
+        if (!confirm(`Вы уверены, что хотите удалить пост #${id}?`)) {
+            return;
+        }
+
+        try {
+            const response = await fetch(`index.php?q=posts/${id}`, {
+                method: 'DELETE'
+            });
+
+            const data = await response.json();
+
+            if (data.status) {
+                showResult(` Пост #${id} успешно удален!`, 'success');
+                document.getElementById('postId').value = '';
+                loadPosts(); // Обновляем список
+            } else {
+                showResult(` ${data.message}`, 'error');
+            }
+        } catch (error) {
+            showResult(` Ошибка: ${error.message}`, 'error');
+        }
+    }
+
+    async function loadPosts() {
+        try {
+            const response = await fetch('index.php?q=posts');
+            const data = await response.json();
+
+            const postsDiv = document.getElementById('posts');
+
+            if (data.status && data.data.length > 0) {
+                postsDiv.innerHTML = '<h3>Список постов:</h3><pre>' +
+                    JSON.stringify(data.data, null, 2) + '</pre>';
+            } else {
+                postsDiv.innerHTML = '<p>Нет постов</p>';
+            }
+        } catch (error) {
+            console.error('Ошибка:', error);
+        }
+    }
+
+    function showResult(message, type) {
+        const resultDiv = document.getElementById('result');
+        resultDiv.textContent = message;
+        resultDiv.className = `result ${type}`;
+
+        setTimeout(() => {
+            resultDiv.className = 'result';
+            resultDiv.textContent = '';
+        }, 5000);
+    }
+
+    // Загружаем посты при открытии страницы
+    loadPosts();
+</script>
+</body>
+</html>
